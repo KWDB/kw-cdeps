@@ -36,3 +36,56 @@ std::string PathAppend(const std::string& path1, const std::string& path2) {
   }
   return path1 + '/' + path2;
 }
+
+void TEMP_SStringPrintf(std::string* output, const char* format, ...) {
+    if (!output) return;
+    
+    va_list args;
+    va_start(args, format);
+    
+    va_list args_copy;
+    va_copy(args_copy, args);
+    int size = vsnprintf(nullptr, 0, format, args_copy);
+    va_end(args_copy);
+    
+    if (size < 0) {
+        output->clear();
+        va_end(args);
+        return;
+    }
+    
+    std::vector<char> buf(size + 1);
+    vsnprintf(buf.data(), buf.size(), format, args);
+    va_end(args);
+    
+    *output = std::string(buf.data(), buf.data() + size);
+}
+
+std::string TEMP_StringPrintf(const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    
+    // 第一次调用获取所需长度
+    va_list args_copy;
+    va_copy(args_copy, args);
+    const int size_needed = vsnprintf(nullptr, 0, format, args_copy);
+    va_end(args_copy);
+    
+    if (size_needed < 0) {
+        va_end(args);
+        return "";
+    }
+    
+    // 分配缓冲区
+    const size_t buffer_size = static_cast<size_t>(size_needed) + 1;
+    std::vector<char> buffer(buffer_size);
+    
+    // 执行格式化
+    const int written = vsnprintf(buffer.data(), buffer_size, format, args);
+    va_end(args);
+    
+    if (written >= 0 && static_cast<size_t>(written) < buffer_size) {
+        return std::string(buffer.data(), static_cast<size_t>(written));
+    }
+    return "";
+}

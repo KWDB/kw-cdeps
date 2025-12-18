@@ -16,7 +16,9 @@
 #include "getter.h"
 #include "iterator.h"
 #include "protos/storage/enginepb/rocksdb.pb.h"
+#include "utils.h"
 #include "status.h"
+// #include "absl/strings/str_format.h"
 
 using namespace kwbase;
 
@@ -87,9 +89,13 @@ DBString DBEngine::GetUserProperties() {
     auto ts_min = userprops.find("kwdb.ts.min");
     if (ts_min != userprops.end() && !ts_min->second.empty()) {
       if (!DecodeTimestamp(rocksdb::Slice(ts_min->second), sst->mutable_ts_min())) {
-        fmt::SStringPrintf(
-            all.mutable_error(), "unable to decode kwdb.ts.min value '%s' in table %s",
+        TEMP_SStringPrintf(all.mutable_error() , "unable to decode kwdb.ts.min value '%s' in table %s",
             rocksdb::Slice(ts_min->second).ToString(true).c_str(), sst->path().c_str());
+        // absl::StrAppendFormat(all.mutable_error() , "unable to decode kwdb.ts.min value '%s' in table %s",
+        //     rocksdb::Slice(ts_min->second).ToString(true).c_str(), sst->path().c_str());
+        // fmt::SStringPrintf(
+        //     all.mutable_error(), "unable to decode kwdb.ts.min value '%s' in table %s",
+        //     rocksdb::Slice(ts_min->second).ToString(true).c_str(), sst->path().c_str());
         break;
       }
     }
@@ -97,9 +103,13 @@ DBString DBEngine::GetUserProperties() {
     auto ts_max = userprops.find("kwdb.ts.max");
     if (ts_max != userprops.end() && !ts_max->second.empty()) {
       if (!DecodeTimestamp(rocksdb::Slice(ts_max->second), sst->mutable_ts_max())) {
-        fmt::SStringPrintf(
-            all.mutable_error(), "unable to decode kwdb.ts.max value '%s' in table %s",
-            rocksdb::Slice(ts_max->second).ToString(true).c_str(), sst->path().c_str());
+        TEMP_SStringPrintf(all.mutable_error() , "unable to decode kwdb.ts.max value '%s' in table %s",
+             rocksdb::Slice(ts_max->second).ToString(true).c_str(), sst->path().c_str());
+        // absl::StrAppendFormat(all.mutable_error() , "unable to decode kwdb.ts.max value '%s' in table %s",
+        //     rocksdb::Slice(ts_max->second).ToString(true).c_str(), sst->path().c_str());
+        // fmt::SStringPrintf(
+        //     all.mutable_error(), "unable to decode kwdb.ts.max value '%s' in table %s",
+        //     rocksdb::Slice(ts_max->second).ToString(true).c_str(), sst->path().c_str());
         break;
       }
     }

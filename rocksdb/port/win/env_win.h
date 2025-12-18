@@ -26,6 +26,7 @@
 #include <mutex>
 #include <vector>
 #include <string>
+#include <system_error>
 
 
 #undef GetCurrentTime

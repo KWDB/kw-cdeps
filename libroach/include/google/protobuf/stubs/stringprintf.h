@@ -60,8 +60,8 @@ __attribute__((__format__(GOOGLE_PRINTF_FORMAT, 1, 2)))
 LIBPROTOBUF_EXPORT extern std::string StringPrintf(const char* format, ...);
 
 // Store result into a supplied std::string and return it
-__attribute__((__format__(GOOGLE_PRINTF_FORMAT, 2, 3)))
-LIBPROTOBUF_EXPORT extern const std::string& SStringPrintf(std::string* dst, const char* format, ...);
+// __attribute__((__format__(GOOGLE_PRINTF_FORMAT, 2, 3)))
+// LIBPROTOBUF_EXPORT extern const std::string& SStringPrintf(std::string* dst, const char* format, ...);
 
 // Append result to a supplied std::string
 __attribute__((__format__(GOOGLE_PRINTF_FORMAT, 2, 3)))
@@ -69,7 +69,7 @@ LIBPROTOBUF_EXPORT extern void StringAppendF(std::string* dst, const char* forma
 
 // Lower-level routine that takes a va_list and appends to a specified
 // std::string.  All other routines are just convenience wrappers around it.
-LIBPROTOBUF_EXPORT extern void StringAppendV(std::string* dst, const char* format, va_list ap);
+// LIBPROTOBUF_EXPORT extern void StringAppendV(std::string* dst, const char* format, va_list ap);
 
 // The max arguments supported by StringPrintfVector
 LIBPROTOBUF_EXPORT extern const int kStringPrintfVectorMaxArgs;

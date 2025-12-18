@@ -362,9 +362,9 @@ class TestMemLogger : public Logger {
       const time_t seconds = now_tv.tv_sec;
       struct tm t;
       memset(&t, 0, sizeof(t));
-      struct tm* ret __attribute__((__unused__));
-      ret = localtime_r(&seconds, &t);
-      assert(ret);
+      // struct tm* ret __attribute__((__unused__));
+      int ret = localtime_s(&t, &seconds);
+      assert(ret == 0);
       p += snprintf(p, limit - p, "%04d/%02d/%02d-%02d:%02d:%02d.%06d ",
                     t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour,
                     t.tm_min, t.tm_sec, static_cast<int>(now_tv.tv_usec));

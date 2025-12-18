@@ -12,6 +12,8 @@
 
 #include "db.h"
 #include "fmt.h"
+#include "utils.h"
+// #include "absl/strings/str_format.h"
 
 namespace kwbase {
 
@@ -31,7 +33,7 @@ FmtStatus(const char* fmt_str, ...) {
   va_list ap;
   va_start(ap, fmt_str);
   std::string str;
-  fmt::StringAppendV(&str, fmt_str, ap);
+  TEMP_SStringPrintf(&str, fmt_str, ap);
   va_end(ap);
   return ToDBString(str);
 }

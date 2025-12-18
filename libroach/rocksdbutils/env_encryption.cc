@@ -22,6 +22,8 @@
 #include "../plaintext_stream.h"
 #include "aligned_buffer.h"
 #include "env_encryption.h"
+#include "../utils.h"
+// #include "absl/strings/str_format.h"
 
 using namespace kwbase;
 
@@ -540,7 +542,7 @@ class EncryptedEnv : public rocksdb::EnvWrapper {
     // File entry exists: check that the env_type corresponds to the requested one.
     if (file_entry->env_type() != stream_creator_->GetEnvType()) {
       return rocksdb::Status::InvalidArgument(
-          fmt::StringPrintf("file %s was written using env_type %d, but we are trying to read it "
+          TEMP_StringPrintf("file %s was written using env_type %d, but we are trying to read it "
                             "using env_type %d: problems will occur",
                             fname.c_str(), file_entry->env_type(), stream_creator_->GetEnvType()));
     }
@@ -557,7 +559,7 @@ class EncryptedEnv : public rocksdb::EnvWrapper {
     if (file_entry != nullptr && file_entry->env_type() != stream_creator_->GetEnvType()) {
       // File entry exists but the env_type does not match the requested one.
       return rocksdb::Status::InvalidArgument(
-          fmt::StringPrintf("file %s was written using env_type %d, but we are overwriting it "
+          TEMP_StringPrintf("file %s was written using env_type %d, but we are overwriting it "
                             "using env_type %d: problems will occur",
                             fname.c_str(), file_entry->env_type(), stream_creator_->GetEnvType()));
     }

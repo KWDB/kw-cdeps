@@ -1135,9 +1135,9 @@ std::string ReadableTime(int unixtime) {
   char time_buffer [80];
   time_t rawtime = unixtime;
   struct tm tInfo;
-  struct tm* timeinfo = localtime_r(&rawtime, &tInfo);
-  assert(timeinfo == &tInfo);
-  strftime(time_buffer, 80, "%c", timeinfo);
+  int timeinfo = localtime_s(&tInfo, &rawtime);
+  assert(timeinfo == 0);
+  strftime(time_buffer, 80, "%c", &tInfo);
   return std::string(time_buffer);
 }
 
