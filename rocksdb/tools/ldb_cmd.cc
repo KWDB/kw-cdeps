@@ -34,6 +34,7 @@
 #include "util/filename.h"
 #include "util/stderr_logger.h"
 #include "util/string_util.h"
+#include "util/win.h"
 #include "utilities/ttl/db_ttl_impl.h"
 
 #include <cstdlib>
@@ -1135,9 +1136,9 @@ std::string ReadableTime(int unixtime) {
   char time_buffer [80];
   time_t rawtime = unixtime;
   struct tm tInfo;
-  int timeinfo = localtime_s(&tInfo, &rawtime);
-  assert(timeinfo == 0);
-  strftime(time_buffer, 80, "%c", &tInfo);
+  struct tm* timeinfo = localtime_r(&rawtime, &tInfo);
+  assert(timeinfo == &tInfo);
+  strftime(time_buffer, 80, "%c", timeinfo);
   return std::string(time_buffer);
 }
 
