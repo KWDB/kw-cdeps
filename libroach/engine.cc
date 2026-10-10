@@ -15,7 +15,7 @@
 #include "fmt.h"
 #include "getter.h"
 #include "iterator.h"
-#include "protos/storage/enginepb/rocksdb.pb.h"
+#include "protos/storage/relational/enginepb/rocksdb.pb.h"
 #include "utils.h"
 #include "status.h"
 // #include "absl/strings/str_format.h"
