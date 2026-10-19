@@ -13,6 +13,8 @@
 #include "fmt.h"
 #include "options.h"
 #include "utils.h"
+#include "utils.h"
+// #include "absl/strings/str_format.h"
 
 using namespace kwbase;
 
@@ -34,7 +36,7 @@ rocksdb::Status FileRegistry::CheckNoRegistryFile() const {
   rocksdb::Status status = env_->FileExists(registry_path_);
   if (status.ok()) {
     return rocksdb::Status::InvalidArgument(
-        fmt::StringPrintf("registry file %s exists", registry_path_.c_str()));
+        TEMP_StringPrintf("registry file %s exists", registry_path_.c_str()));
   } else if (!status.IsNotFound()) {
     return status;
   }
@@ -60,7 +62,7 @@ rocksdb::Status FileRegistry::Load() {
   std::unique_ptr<enginepb::FileRegistry> registry(new enginepb::FileRegistry());
   if (!registry->ParseFromString(contents)) {
     return rocksdb::Status::InvalidArgument(
-        fmt::StringPrintf("failed to parse file registry %s", registry_path_.c_str()));
+        TEMP_StringPrintf("failed to parse file registry %s", registry_path_.c_str()));
   }
 
   // Make it the active registry.

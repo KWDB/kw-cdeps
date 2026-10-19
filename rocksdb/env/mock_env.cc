@@ -15,6 +15,7 @@
 #include "util/murmurhash.h"
 #include "util/random.h"
 #include "util/rate_limiter.h"
+#include "util/win.h"
 
 namespace rocksdb {
 

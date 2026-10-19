@@ -23,3 +23,7 @@ rocksdb::Status SafeWriteStringToFile(rocksdb::Env* env, rocksdb::Directory* dir
 // PathAppend takes two path components and returns the new path
 // with a separator if not already present.
 std::string PathAppend(const std::string& path1, const std::string& path2);
+
+void TEMP_SStringPrintf(std::string* output, const char* format, ...);
+
+std::string TEMP_StringPrintf(const char* format, ...);

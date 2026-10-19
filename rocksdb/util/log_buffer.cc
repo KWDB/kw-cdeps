@@ -7,6 +7,7 @@
 
 #include "port/sys_time.h"
 #include "port/port.h"
+#include "util/win.h"
 
 namespace rocksdb {
 

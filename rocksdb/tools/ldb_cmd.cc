@@ -34,6 +34,7 @@
 #include "util/filename.h"
 #include "util/stderr_logger.h"
 #include "util/string_util.h"
+#include "util/win.h"
 #include "utilities/ttl/db_ttl_impl.h"
 
 #include <cstdlib>
