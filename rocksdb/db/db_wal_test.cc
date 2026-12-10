@@ -1522,6 +1522,92 @@ TEST_F(DBWALTest, WalTermTest) {
   ASSERT_EQ("bar", Get(1, "foo"));
   ASSERT_EQ("NOT_FOUND", Get(1, "foo2"));
 }
+
+// Port of upstream facebook/rocksdb#10560
+// (InactiveWalFullySyncedBeforeUntracked). Repro: between FlushWAL(true)'s
+// sync and MarkLogsSynced(), a Put + SwitchMemtable appends/switches the WAL.
+// Pre-fix MarkLogsSynced wrongly untracks that inactive WAL so the tail
+// append is never synced. KWDB production uses manual_wal_flush=true and
+// DBSyncWAL -> FlushWAL(true), so this race is on the real sync path.
+TEST_F(DBWALTest, InactiveWalFullySyncedBeforeUntracked) {
+  std::unique_ptr<FaultInjectionTestEnv> fault_env(
+      new FaultInjectionTestEnv(env_));
+  Options options = CurrentOptions();
+  options.env = fault_env.get();
+  // Match libroach/options.cc: KWDB enables manual_wal_flush.
+  options.manual_wal_flush = true;
+  Reopen(options);
+
+  ASSERT_OK(Put("key1", "val1"));
+
+  SyncPoint::GetInstance()->SetCallBack(
+      "DBImpl::SyncWAL:BeforeMarkLogsSynced:1", [this](void* /*arg*/) {
+        ASSERT_OK(Put("key2", "val2"));
+        ASSERT_OK(dbfull()->TEST_SwitchMemtable());
+      });
+  SyncPoint::GetInstance()->EnableProcessing();
+
+  ASSERT_OK(db_->FlushWAL(true /* sync */));
+
+  SyncPoint::GetInstance()->DisableProcessing();
+  SyncPoint::GetInstance()->ClearAllCallBacks();
+
+  ASSERT_OK(Put("key3", "val3"));
+  ASSERT_OK(db_->FlushWAL(true /* sync */));
+
+  Close();
+
+  // Simulate loss of unsynced data. After two FlushWAL(true), key2 must
+  // survive if MarkLogsSynced correctly keeps incompletely-synced inactive
+  // WALs tracked. On unfixed 6.2.1 this typically loses key2.
+  ASSERT_OK(fault_env->DropUnsyncedFileData());
+
+  Status reopen_s = TryReopen(options);
+  ASSERT_OK(reopen_s);
+  // EXPECT so we still Destroy before fault_env goes out of scope.
+  EXPECT_EQ("val1", Get("key1"));
+  EXPECT_EQ("val2", Get("key2"));
+  EXPECT_EQ("val3", Get("key3"));
+
+  Destroy(options);
+}
+
+// Same race without manual_wal_flush (upstream default options shape).
+TEST_F(DBWALTest, InactiveWalFullySyncedBeforeUntrackedNoManualFlush) {
+  std::unique_ptr<FaultInjectionTestEnv> fault_env(
+      new FaultInjectionTestEnv(env_));
+  Options options = CurrentOptions();
+  options.env = fault_env.get();
+  options.manual_wal_flush = false;
+  Reopen(options);
+
+  ASSERT_OK(Put("key1", "val1"));
+
+  SyncPoint::GetInstance()->SetCallBack(
+      "DBImpl::SyncWAL:BeforeMarkLogsSynced:1", [this](void* /*arg*/) {
+        ASSERT_OK(Put("key2", "val2"));
+        ASSERT_OK(dbfull()->TEST_SwitchMemtable());
+      });
+  SyncPoint::GetInstance()->EnableProcessing();
+
+  ASSERT_OK(db_->FlushWAL(true /* sync */));
+
+  SyncPoint::GetInstance()->DisableProcessing();
+  SyncPoint::GetInstance()->ClearAllCallBacks();
+
+  ASSERT_OK(Put("key3", "val3"));
+  ASSERT_OK(db_->FlushWAL(true /* sync */));
+
+  Close();
+  ASSERT_OK(fault_env->DropUnsyncedFileData());
+
+  ASSERT_OK(TryReopen(options));
+  EXPECT_EQ("val1", Get("key1"));
+  EXPECT_EQ("val2", Get("key2"));
+  EXPECT_EQ("val3", Get("key3"));
+
+  Destroy(options);
+}
 }  // namespace rocksdb
 
 int main(int argc, char** argv) {

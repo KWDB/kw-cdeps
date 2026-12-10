@@ -1086,7 +1086,7 @@ Status DBImpl::SyncWAL() {
          it != logs_.end() && it->number <= current_log_number; ++it) {
       auto& log = *it;
       assert(!log.getting_synced);
-      log.getting_synced = true;
+      log.PrepareForSync(log.writer->file()->GetFileSize());
       logs_to_sync.push_back(log.writer);
     }
 
@@ -1142,21 +1142,38 @@ void DBImpl::MarkLogsSynced(uint64_t up_to, bool synced_dir,
   if (synced_dir && logfile_number_ == up_to && status.ok()) {
     log_dir_synced_ = true;
   }
+  // Backport of facebook/rocksdb#10560: do not untrack an inactive WAL unless
+  // every byte flushed so far was covered by the sync that just finished.
+  // Otherwise a concurrent append+SwitchMemtable between SyncWAL and here
+  // would permanently skip syncing the WAL tail.
   for (auto it = logs_.begin(); it != logs_.end() && it->number <= up_to;) {
     auto& log = *it;
     assert(log.getting_synced);
-    if (status.ok() && logs_.size() > 1) {
-      logs_to_free_.push_back(log.ReleaseWriter());
-      // To modify logs_ both mutex_ and log_write_mutex_ must be held
-      InstrumentedMutexLock l(&log_write_mutex_);
-      it = logs_.erase(it);
+    if (!status.ok()) {
+      log.FinishSync();
+      ++it;
+      continue;
+    }
+    if (log.number < logs_.back().number) {
+      // Inactive WAL
+      assert(log.writer != nullptr);
+      const uint64_t flushed = log.writer->file()->GetFileSize();
+      if (log.GetPreSyncSize() == flushed) {
+        logs_to_free_.push_back(log.ReleaseWriter());
+        // To modify logs_ both mutex_ and log_write_mutex_ must be held
+        InstrumentedMutexLock l(&log_write_mutex_);
+        it = logs_.erase(it);
+      } else {
+        assert(log.GetPreSyncSize() < flushed);
+        log.FinishSync();
+        ++it;
+      }
     } else {
-      log.getting_synced = false;
+      // Active WAL
+      log.FinishSync();
       ++it;
     }
   }
-  assert(!status.ok() || logs_.empty() || logs_[0].number > up_to ||
-         (logs_.size() == 1 && !logs_[0].getting_synced));
   log_sync_cv_.SignalAll();
 }
 
