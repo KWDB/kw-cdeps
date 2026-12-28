@@ -21,6 +21,7 @@
 #include "monitoring/thread_status_updater.h"
 #include "monitoring/thread_status_util.h"
 #include "util/concurrent_task_limiter_impl.h"
+#include "util/file_reader_writer.h"
 #include "util/sst_file_manager_impl.h"
 #include "util/sync_point.h"
 
@@ -94,7 +95,7 @@ Status DBImpl::SyncClosedLogs(JobContext* job_context) {
        it != logs_.end() && it->number < current_log_number; ++it) {
     auto& log = *it;
     assert(!log.getting_synced);
-    log.getting_synced = true;
+    log.PrepareForSync(log.writer->file()->GetFileSize());
     logs_to_sync.push_back(log.writer);
   }
 

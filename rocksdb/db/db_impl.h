@@ -1339,12 +1339,27 @@ class DBImpl : public DB {
       return s;
     }
 
+    // Record flushed size before SyncWAL/Sync; used by MarkLogsSynced so an
+    // inactive WAL that grew after the sync (append+switch race) is not
+    // treated as fully synced. Backport of facebook/rocksdb#10560.
+    void PrepareForSync(uint64_t flushed_size) {
+      assert(!getting_synced);
+      pre_sync_size = flushed_size;
+      getting_synced = true;
+    }
+    void FinishSync() {
+      assert(getting_synced);
+      getting_synced = false;
+    }
+    uint64_t GetPreSyncSize() const { return pre_sync_size; }
+
     uint64_t number;
     // Visual Studio doesn't support deque's member to be noncopyable because
     // of a std::unique_ptr as a member.
     log::Writer* writer;  // own
     // true for some prefix of logs_
     bool getting_synced = false;
+    uint64_t pre_sync_size = 0;
   };
   // Without two_write_queues, read and writes to alive_log_files_ are
   // protected by mutex_. However since back() is never popped, and push_back()

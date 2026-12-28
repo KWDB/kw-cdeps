@@ -16,6 +16,7 @@
 #include "db/event_helpers.h"
 #include "monitoring/perf_context_imp.h"
 #include "options/options_helper.h"
+#include "util/file_reader_writer.h"
 #include "util/sync_point.h"
 
 namespace rocksdb {
@@ -759,7 +760,7 @@ Status DBImpl::PreprocessWrite(const WriteOptions& write_options,
       // WAL.
       // Note: there does not seem to be a reason to set this early before we
       // actually write to the WAL
-      log.getting_synced = true;
+      log.PrepareForSync(log.writer->file()->GetFileSize());
     }
   } else {
     *need_log_sync = false;
